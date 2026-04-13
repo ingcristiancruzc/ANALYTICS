@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — Descubre tu próxima película</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:       #070a12;
+    --surface:  #0d1120;
+    --surface2: #141929;
+    --accent:   #e8c97e;
+    --accent2:  #c4a45c;
+    --text:     #eaeef7;
+    --muted:    #6b7591;
+    --danger:   #ff6b6b;
+    --radius:   14px;
+    --nav-h:    68px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    background: rgba(7,10,18,.88);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(232,201,126,.08);
+    z-index: 1000;
+    animation: slideDown .6s ease both;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: .5px;
+  }
+  nav ul { display: flex; gap: 36px; list-style: none; }
+  nav ul li {
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .2s;
+  }
+  nav ul li:hover, nav ul li.active { color: var(--accent); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 48px 80px;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background-image: url("https://image.tmdb.org/t/p/original/gEU2QniE6E77NI6lCU6MxlNBvIe.jpg");
+    background-size: cover;
+    background-position: center 25%;
+    animation: kenBurns 20s ease-in-out infinite alternate;
+  }
+  .hero-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--bg) 0%, rgba(7,10,18,.65) 50%, rgba(7,10,18,.15) 100%);
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 600px;
+    animation: fadeUp .9s .3s ease both;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(232,201,126,.12);
+    border: 1px solid rgba(232,201,126,.25);
+    color: var(--accent);
+    font-size: .72rem;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p {
+    font-size: 1rem;
+    color: rgba(234,238,247,.7);
+    font-weight: 300;
+    line-height: 1.65;
+    margin-bottom: 32px;
+    max-width: 460px;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #07090f;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s, filter .2s;
+    box-shadow: 0 4px 24px rgba(232,201,126,.28);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(232,201,126,.42);
+    filter: brightness(1.07);
+  }
+
+  /* ── SECTIONS ── */
+  .section { padding: 64px 48px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .section-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.65rem;
+    font-weight: 700;
+  }
+  .tag {
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(232,201,126,.1);
+    border: 1px solid rgba(232,201,126,.2);
+    padding: 3px 10px;
+    border-radius: 100px;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+  }
+
+  /* ── CAROUSEL ── */
+  .row {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+  }
+  .row::-webkit-scrollbar { display: none; }
+
+  .movie-thumb {
+    flex: 0 0 148px;
+    scroll-snap-align: start;
+    cursor: pointer;
+  }
+  .movie-thumb img {
+    width: 100%;
+    height: 222px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    display: block;
+    border: 1px solid rgba(255,255,255,.05);
+    transition: transform .3s, box-shadow .3s;
+    background: var(--surface2);
+  }
+  .movie-thumb:hover img {
+    transform: scale(1.05) translateY(-4px);
+    box-shadow: 0 18px 42px rgba(0,0,0,.65);
+  }
+  .movie-thumb p {
+    font-size: .76rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(232,201,126,.1), transparent);
+    margin: 0 48px;
+  }
+
+  /* ── QUIZ ── */
+  #quiz {
+    display: none;
+    background: var(--surface);
+    border: 1px solid rgba(232,201,126,.09);
+    border-radius: 24px;
+    margin: 0 48px 64px;
+    padding: 48px;
+  }
+  #quiz h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: .92rem;
+    margin-bottom: 36px;
+    line-height: 1.5;
+  }
+  .q-label {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .opciones button {
+    padding: 10px 22px;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,.1);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: .875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .opciones button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(232,201,126,.06);
+  }
+  .opciones button.activo {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    color: #07090f;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(232,201,126,.22);
+  }
+
+  /* ── RESULTS ── */
+  .results-header {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255,255,255,.06);
+    margin-bottom: 20px;
+  }
+  .results-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+  }
+  .results-count { font-size: .8rem; color: var(--muted); }
+
+  .resultado {
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px;
+  }
+  .result-card { cursor: pointer; transition: transform .25s; }
+  .result-card:hover { transform: translateY(-6px); }
+  .result-card img {
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    display: block;
+    border: 1px solid rgba(255,255,255,.05);
+    box-shadow: 0 6px 24px rgba(0,0,0,.4);
+    background: var(--surface2);
+  }
+  .result-card p {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .warn-msg {
+    color: var(--danger);
+    font-size: .88rem;
+    margin-top: 20px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 28px 48px;
+    color: var(--muted);
+    font-size: .78rem;
+    border-top: 1px solid rgba(255,255,255,.05);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes slideDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to   { transform: translateY(0);     opacity: 1; }
+  }
+  @keyframes fadeUp {
+    from { transform: translateY(22px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  @keyframes kenBurns {
+    from { transform: scale(1.0);  }
+    to   { transform: scale(1.08) translate(.8%, -.8%); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    nav { padding: 0 20px; }
+    nav ul { gap: 18px; }
+    .hero { padding: 0 20px 56px; }
+    .section { padding: 48px 20px; }
+    .divider { margin: 0 20px; }
+    #quiz { margin: 0 16px 48px; padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Analytics</div>
+  <ul>
+    <li class="active" onclick="navTo('hero',this)">Inicio</li>
+    <li onclick="navTo('tendencias',this)">Tendencias</li>
+    <li onclick="abrirQuiz();navTo('quiz',this)">Recomendador</li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#e8c97e"/></svg>
+      Recomendaciones IA
+    </div>
+    <h1>Descubre tu próxima<br><em>película favorita</em></h1>
+    <p>Selecciona tu género y el ritmo que buscas. Nuestro motor encuentra exactamente lo que necesitas ver hoy.</p>
+    <button class="btn-primary" onclick="abrirQuiz();goTo('quiz')">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Empezar ahora
+    </button>
+  </div>
+</section>
+
+<!-- TENDENCIAS -->
+<section class="section" id="tendencias">
+  <div class="section-header">
+    <h2>Tendencias</h2>
+    <span class="tag">🔥 Ahora</span>
+  </div>
+  <div class="row" id="rowTendencias"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <h2>Tu gusto, tu película</h2>
+  <p class="subtitle">Selecciona un género y un ritmo para obtener recomendaciones personalizadas.</p>
+
+  <div class="q-label">Género</div>
+  <div class="opciones">
+    <button onclick="elegir(this,'genero','accion')">⚡ Acción</button>
+    <button onclick="elegir(this,'genero','comedia')">😂 Comedia</button>
+    <button onclick="elegir(this,'genero','drama')">🎭 Drama</button>
+    <button onclick="elegir(this,'genero','terror')">🕷 Terror</button>
+  </div>
+
+  <div class="q-label">Ritmo</div>
+  <div class="opciones">
+    <button onclick="elegir(this,'mood','intenso')">🔥 Intenso</button>
+    <button onclick="elegir(this,'mood','divertido')">🎉 Divertido</button>
+    <button onclick="elegir(this,'mood','relajado')">🌙 Relajado</button>
+  </div>
+
+  <button class="btn-primary" onclick="recomendar()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Ver recomendaciones
+  </button>
+
+  <div id="warnMsg"></div>
+
+  <div class="results-header" id="resultsHeader">
+    <h3>Resultados para ti</h3>
+    <span class="results-count" id="resultCount"></span>
+  </div>
+  <div class="resultado" id="resultado"></div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  &copy; 2025 Analytics &mdash; Imágenes de <a href="https://www.themoviedb.org" target="_blank">TMDB</a>
+</footer>
+
+<script>
+/* ─── DATA ─────────────────────────────────────────────
+   Todas las imágenes usan IDs de TMDB conocidos y válidos.
+   Formato: https://image.tmdb.org/t/p/w500/{poster_path}
+──────────────────────────────────────────────────────── */
+const TENDENCIAS = [
+  { titulo: "The Dark Knight",       img: "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg" },
+  { titulo: "Joker",                 img: "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg" },
+  { titulo: "Interstellar",          img: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIe.jpg" },
+  { titulo: "Avengers: Endgame",     img: "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg" },
+  { titulo: "Spider-Man: NWH",       img: "https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg" },
+  { titulo: "Deadpool & Wolverine",  img: "https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg" },
+];
+
+const PELICULAS = [
+  /* ── ACCIÓN ── */
+  {
+    titulo: "Avengers: Endgame",
+    genero: "accion", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg"
+  },
+  {
+    titulo: "John Wick: Chapter 4",
+    genero: "accion", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg"
+  },
+  {
+    titulo: "Mad Max: Fury Road",
+    genero: "accion", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/8tZYtuWezp8JbcsvHYO0O46tFbo.jpg"
+  },
+  {
+    titulo: "Spider-Man: No Way Home",
+    genero: "accion", mood: "divertido",
+    img: "https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg"
+  },
+  {
+    titulo: "Deadpool & Wolverine",
+    genero: "accion", mood: "divertido",
+    img: "https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg"
+  },
+  {
+    titulo: "Top Gun: Maverick",
+    genero: "accion", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/62HCnUTziyWcpDaBO2i1DX17ljH.jpg"
+  },
+
+  /* ── COMEDIA ── */
+  {
+    titulo: "The Mask",
+    genero: "comedia", mood: "divertido",
+    img: "https://image.tmdb.org/t/p/w500/ww7eC3BqSbFsyE5H5qMde8WkxJ2.jpg"
+  },
+  {
+    titulo: "Superbad",
+    genero: "comedia", mood: "divertido",
+    img: "https://image.tmdb.org/t/p/w500/ek8e8txUyUwd2BNqj6lFEerJfbq.jpg"
+  },
+  {
+    titulo: "The Grand Budapest Hotel",
+    genero: "comedia", mood: "relajado",
+    img: "https://image.tmdb.org/t/p/w500/nX5XotM9yprCKarRH4fzOq1VM1J.jpg"
+  },
+  {
+    titulo: "Knives Out",
+    genero: "comedia", mood: "divertido",
+    img: "https://image.tmdb.org/t/p/w500/pThyQovXQrws2hmLinLdKAhBizs.jpg"
+  },
+
+  /* ── DRAMA ── */
+  {
+    titulo: "Joker",
+    genero: "drama", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg"
+  },
+  {
+    titulo: "Interstellar",
+    genero: "drama", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIe.jpg"
+  },
+  {
+    titulo: "Titanic",
+    genero: "drama", mood: "relajado",
+    img: "https://image.tmdb.org/t/p/w500/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg"
+  },
+  {
+    titulo: "The Shawshank Redemption",
+    genero: "drama", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/lyQBXzOQSuE59IsHyhrp0qIiPAz.jpg"
+  },
+  {
+    titulo: "Forrest Gump",
+    genero: "drama", mood: "relajado",
+    img: "https://image.tmdb.org/t/p/w500/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg"
+  },
+
+  /* ── TERROR ── */
+  {
+    titulo: "The Conjuring",
+    genero: "terror", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/wVYREutTvI2tmxr6ujrHT704wGF.jpg"
+  },
+  {
+    titulo: "It (2017)",
+    genero: "terror", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/9E2y5Q7WlCVNEhP5GiVTjhEhx1o.jpg"
+  },
+  {
+    titulo: "Get Out",
+    genero: "terror", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg"
+  },
+  {
+    titulo: "A Quiet Place",
+    genero: "terror", mood: "intenso",
+    img: "https://image.tmdb.org/t/p/w500/740vD3jSRRFRhcmkV8rLzSqLuTT.jpg"
+  },
+];
+
+/* ─── RENDER TENDENCIAS ──────────────────────── */
+(function() {
+  const row = document.getElementById("rowTendencias");
+  TENDENCIAS.forEach(p => {
+    const el = document.createElement("div");
+    el.className = "movie-thumb";
+    el.innerHTML = `<img src="${p.img}" alt="${p.titulo}" loading="lazy"><p>${p.titulo}</p>`;
+    row.appendChild(el);
+  });
+})();
+
+/* ─── STATE ──────────────────────────────────── */
+const respuestas = {};
+
+function elegir(btn, tipo, valor) {
+  respuestas[tipo] = valor;
+  btn.closest(".opciones").querySelectorAll("button")
+     .forEach(b => b.classList.remove("activo"));
+  btn.classList.add("activo");
+}
+
+/* ─── NAV ────────────────────────────────────── */
+function goTo(id) {
+  document.getElementById(id).scrollIntoView({ behavior: "smooth" });
+}
+function navTo(id, li) {
+  goTo(id);
+  document.querySelectorAll("nav ul li").forEach(l => l.classList.remove("active"));
+  li.classList.add("active");
+}
+function abrirQuiz() {
+  const q = document.getElementById("quiz");
+  q.style.display = "block";
+  q.style.animation = "fadeUp .5s ease both";
+}
+
+/* ─── RECOMENDADOR ───────────────────────────── */
+function recomendar() {
+  const warn   = document.getElementById("warnMsg");
+  const cont   = document.getElementById("resultado");
+  const header = document.getElementById("resultsHeader");
+  const count  = document.getElementById("resultCount");
+
+  warn.innerHTML = "";
+  cont.innerHTML = "";
+  cont.style.display = "none";
+  header.style.display = "none";
+
+  if (!respuestas.genero || !respuestas.mood) {
+    warn.innerHTML = `<p class="warn-msg">⚠️ Selecciona un género y un ritmo para continuar.</p>`;
+    return;
+  }
+
+  const exact   = PELICULAS.filter(p => p.genero === respuestas.genero && p.mood === respuestas.mood);
+  const partial = PELICULAS.filter(p =>
+    (p.genero === respuestas.genero || p.mood === respuestas.mood) && !exact.includes(p)
+  );
+  const lista = [...exact, ...partial];
+
+  header.style.display = "flex";
+  count.textContent = `${lista.length} película${lista.length !== 1 ? "s" : ""} encontrada${lista.length !== 1 ? "s" : ""}`;
+  cont.style.display = "grid";
+
+  lista.forEach((p, i) => {
+    const card = document.createElement("div");
+    card.className = "result-card";
+    card.style.animation = `fadeUp .4s ${i * 55}ms ease both`;
+    card.innerHTML = `<img src="${p.img}" alt="${p.titulo}" loading="lazy"><p>${p.titulo}</p>`;
+    cont.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
